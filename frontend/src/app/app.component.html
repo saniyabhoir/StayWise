@@ -1,0 +1,411 @@
+
+<header class="topbar">
+  <a class="brand" href="#" aria-label="StayWise home">
+    Stay<span>Wise</span><i>.</i>
+  </a>
+
+  <nav class="nav-links">
+    <a href="#hotels">Explore stays</a>
+    <a href="#manage">Manage booking</a>
+  </nav>
+
+  <a class="nav-cta" href="#hotels">Find a hotel <span>↗</span></a>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="hero-content">
+      <span class="eyebrow"><span class="eyebrow-dot"></span> YOUR NEXT STAY STARTS HERE</span>
+
+      <h1>Travel well.<br><em>Stay better.</em></h1>
+
+      <p class="hero-description">
+        Find comfortable stays, compare prices and book with complete clarity.
+        Your journey deserves a better beginning.
+      </p>
+
+      <div class="hero-actions">
+        <a href="#hotels" class="primary-link">Explore hotels <span>→</span></a>
+        <span class="hero-note">Simple booking. Transparent pricing.</span>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <div class="hero-image-wrap">
+        <img
+          src="assets/hotels/goa.jpg"
+          alt="Beautiful hotel resort in Goa"
+          (error)="onImageError($event)"
+        >
+        <div class="image-caption">
+          <span>DISCOVER YOUR NEXT ESCAPE</span>
+          <strong>Make room for something wonderful.</strong>
+        </div>
+      </div>
+
+      <div class="floating-note">
+        <div>
+          <strong>Book with clarity</strong>
+          <small>No hidden platform fee</small>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="search-section">
+    <div class="search-heading">
+      <span class="eyebrow">PLAN YOUR STAY</span>
+      <h2>Where would you like to go?</h2>
+    </div>
+
+    <div class="searchbar">
+      <div class="search-field">
+        <span class="field-icon">⌕</span>
+        <div>
+          <label for="destination">DESTINATION</label>
+          <input
+            id="destination"
+            [(ngModel)]="location"
+            (keyup.enter)="loadHotels()"
+            placeholder="Search a city, e.g. Mumbai"
+          >
+        </div>
+      </div>
+
+      <button class="search-button" (click)="loadHotels()" [disabled]="loading">
+        {{ loading ? 'Searching...' : 'Search stays' }} <span>→</span>
+      </button>
+    </div>
+  </section>
+
+  <div class="feedback success" *ngIf="message">
+    <span>✓</span> {{ message }}
+  </div>
+
+  <div class="feedback error" *ngIf="error">
+    <span>!</span> {{ error }}
+  </div>
+
+  <section class="section hotels-section" id="hotels">
+    <div class="section-heading">
+      <div>
+        <span class="eyebrow">A PLACE FOR EVERY JOURNEY</span>
+        <h2>Explore our stays<span class="heading-dot">.</span></h2>
+        <p class="section-description">
+          Thoughtfully selected places to make your trip comfortable.
+        </p>
+      </div>
+
+      <div class="hotel-controls">
+        <span class="property-count">{{ hotelCount }} properties</span>
+
+        <select [(ngModel)]="sortBy" aria-label="Sort hotels">
+          <option value="recommended">Recommended</option>
+          <option value="priceLow">Price: Low to high</option>
+          <option value="priceHigh">Price: High to low</option>
+          <option value="name">Hotel name</option>
+        </select>
+      </div>
+    </div>
+
+    <div *ngIf="loading" class="loading-state">
+      <span class="loader"></span>
+      <p>Finding comfortable stays for you...</p>
+    </div>
+
+    <div class="hotel-grid" *ngIf="!loading">
+      <article class="hotel-card" *ngFor="let hotel of displayedHotels">
+        <div class="hotel-image">
+          <img
+            [src]="hotelImage(hotel)"
+            [alt]="hotel.name"
+            loading="lazy"
+            (error)="onImageError($event)"
+          >
+          <span class="image-location">⌖ {{ hotel.location }}</span>
+        </div>
+
+        <div class="hotel-content">
+          <div class="hotel-meta">
+            <span class="hotel-type">{{ hotel.roomType }}</span>
+            <span class="availability-label">{{ hotel.totalRooms }} rooms</span>
+          </div>
+
+          <h3>{{ hotel.name }}</h3>
+          <p class="hotel-description">{{ hotel.description }}</p>
+
+          <div class="amenities">
+            <span *ngFor="let item of hotel.amenities | slice:0:3">{{ item }}</span>
+          </div>
+
+          <div class="card-bottom">
+            <div class="price">
+              <strong>₹{{ hotel.pricePerNight | number:'1.0-0' }}</strong>
+              <span>/ night</span>
+            </div>
+
+            <button
+              type="button"
+              class="view-button"
+              (click)="chooseHotel(hotel)"
+            >
+              View stay <span>→</span>
+            </button>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="empty-state" *ngIf="!loading && hotels.length === 0">
+      <span>⌕</span>
+      <h3>No stays found</h3>
+      <p>Try another destination or clear your search.</p>
+      <button class="secondary-button" (click)="clearSearch()">Show all hotels</button>
+    </div>
+  </section>
+
+  <section class="booking-section" id="booking" *ngIf="selectedHotel">
+    <div class="booking-intro">
+      <span class="eyebrow">MAKE IT OFFICIAL</span>
+      <h2>Complete your<br><em>reservation.</em></h2>
+      <p>Just a few details and your next stay is ready.</p>
+      <button class="text-button" (click)="selectedHotel = null">
+        ← Back to all hotels
+      </button>
+    </div>
+
+    <div class="booking-panel">
+      <div class="selected-hotel">
+        <img
+          [src]="hotelImage(selectedHotel)"
+          [alt]="selectedHotel.name"
+          (error)="onImageError($event)"
+        >
+        <div>
+          <span class="eyebrow">YOUR SELECTED STAY</span>
+          <h3>{{ selectedHotel.name }}</h3>
+          <p>{{ selectedHotel.location }} · {{ selectedHotel.roomType }}</p>
+        </div>
+      </div>
+
+      <div class="form-divider"></div>
+
+      <h3 class="form-title">Your travel dates</h3>
+
+      <div class="form-grid">
+        <label>
+          <span>CHECK-IN</span>
+          <input type="date" [(ngModel)]="checkIn" [min]="today">
+        </label>
+
+        <label>
+          <span>CHECK-OUT</span>
+          <input type="date" [(ngModel)]="checkOut" [min]="checkIn || today">
+        </label>
+      </div>
+
+      <button
+        class="outline-button full-button"
+        (click)="checkAvailability()"
+        [disabled]="checkingAvailability"
+      >
+        {{ checkingAvailability ? 'Checking...' : 'Check room availability' }}
+      </button>
+
+      <div
+        class="availability-result"
+        *ngIf="availableRooms !== null"
+        [class.unavailable]="availableRooms === 0"
+      >
+        <span>{{ availableRooms > 0 ? '✓' : '!' }}</span>
+        {{ availableRooms }} room(s) available for your selected dates.
+      </div>
+
+      <div class="form-divider"></div>
+
+      <h3 class="form-title">Guest details</h3>
+
+      <label class="input-label">
+        <span>FULL NAME</span>
+        <input [(ngModel)]="guestName" placeholder="Enter guest's full name">
+      </label>
+
+      <label class="input-label">
+        <span>EMAIL ADDRESS</span>
+        <input
+          type="email"
+          [(ngModel)]="guestEmail"
+          placeholder="name@example.com"
+        >
+      </label>
+
+      <div class="price-summary" *ngIf="nights > 0">
+        <div class="summary-heading">
+          <h3>Price breakdown</h3>
+          <span>{{ nights }} night(s)</span>
+        </div>
+
+        <div class="summary-line">
+          <span>₹{{ selectedHotel.pricePerNight | number:'1.0-0' }} × {{ nights }} nights</span>
+          <strong>₹{{ estimatedTotal | number:'1.0-0' }}</strong>
+        </div>
+
+        <div class="summary-line">
+          <span>Platform fee</span>
+          <strong>₹0</strong>
+        </div>
+
+        <div class="summary-line summary-total">
+          <span>Total amount</span>
+          <strong>₹{{ estimatedTotal | number:'1.0-0' }}</strong>
+        </div>
+
+        <p class="cancellation-policy">
+          <strong>Cancellation policy:</strong>
+          {{ selectedHotel.cancellationPolicy }}
+        </p>
+      </div>
+
+      <button
+        class="confirm-button full-button"
+        (click)="makeBooking()"
+        [disabled]="submittingBooking || !guestName.trim() || !guestEmail.trim() || nights < 1 || availableRooms === null || availableRooms === 0"
+      >
+        {{ submittingBooking ? 'Confirming...' : 'Confirm my booking' }}
+        <span>→</span>
+      </button>
+
+      <p class="secure-note">
+        Your final price is calculated and validated by the server.
+      </p>
+
+      <div class="booking-success" *ngIf="booking">
+        <span class="success-icon">✓</span>
+        <span class="eyebrow">RESERVATION CONFIRMED</span>
+        <h3>Your stay is booked!</h3>
+        <p>Keep this booking reference safe. You'll need it to manage your reservation.</p>
+        <div class="booking-reference">
+          <span>BOOKING REFERENCE</span>
+          <strong>{{ booking.reference }}</strong>
+        </div>
+        <div class="summary-line">
+          <span>{{ booking.hotelName }}</span>
+          <strong>₹{{ booking.totalPrice | number:'1.0-0' }}</strong>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="manage-section" id="manage">
+    <div class="manage-copy">
+      <span class="eyebrow">YOUR TRIP, YOUR CONTROL</span>
+      <h2>Already made<br><em>a reservation?</em></h2>
+      <p>
+        Retrieve your booking details or cancel your reservation using
+        your booking reference and email address.
+      </p>
+    </div>
+
+    <div class="manage-panel">
+      <h3>Manage your booking</h3>
+      <p class="panel-description">Enter the details you received when booking.</p>
+
+      <label class="input-label">
+        <span>BOOKING REFERENCE</span>
+        <input
+          [(ngModel)]="lookupReference"
+          placeholder="e.g. SW-ABC123DEF456"
+        >
+      </label>
+
+      <label class="input-label">
+        <span>BOOKING EMAIL</span>
+        <input
+          type="email"
+          [(ngModel)]="lookupEmail"
+          placeholder="Email used during booking"
+        >
+      </label>
+
+      <button
+        class="outline-button full-button"
+        (click)="lookup()"
+        [disabled]="lookingUpBooking"
+      >
+        {{ lookingUpBooking ? 'Finding booking...' : 'Find my booking' }}
+        <span>→</span>
+      </button>
+
+      <div class="lookup-result" *ngIf="lookupResult">
+        <div class="lookup-top">
+          <div>
+            <span class="eyebrow">RESERVATION DETAILS</span>
+            <h3>{{ lookupResult.hotelName }}</h3>
+          </div>
+
+          <span class="status-pill" [class.cancelled]="lookupResult.status === 'CANCELLED'">
+            {{ lookupResult.status }}
+          </span>
+        </div>
+
+        <div class="lookup-detail">
+          <span>Guest</span>
+          <strong>{{ lookupResult.guestName }}</strong>
+        </div>
+
+        <div class="lookup-detail">
+          <span>Check-in</span>
+          <strong>{{ lookupResult.checkIn }}</strong>
+        </div>
+
+        <div class="lookup-detail">
+          <span>Check-out</span>
+          <strong>{{ lookupResult.checkOut }}</strong>
+        </div>
+
+        <div class="lookup-detail">
+          <span>Total paid / payable</span>
+          <strong>₹{{ lookupResult.totalPrice | number:'1.0-0' }}</strong>
+        </div>
+
+        <p class="cancellation-policy">
+          {{ lookupResult.cancellationPolicy }}
+        </p>
+
+        <button
+          class="cancel-button full-button"
+          (click)="cancel()"
+          [disabled]="lookupResult.status === 'CANCELLED'"
+        >
+          {{ lookupResult.status === 'CANCELLED' ? 'Booking cancelled' : 'Cancel reservation' }}
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <section class="trust-strip">
+    <div>
+      <span>01</span>
+      <strong>Clear pricing</strong>
+      <p>Know your total before confirming.</p>
+    </div>
+
+    <div>
+      <span>02</span>
+      <strong>Real availability</strong>
+      <p>Check room availability for your dates.</p>
+    </div>
+
+    <div>
+      <span>03</span>
+      <strong>Easy management</strong>
+      <p>Retrieve or cancel your reservation.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <a class="brand" href="#">Stay<span>Wise</span><i>.</i></a>
+  <p>Travel well. Stay better.</p>
+  <span>© 2026 StayWise · Hotel booking demonstration</span>
+</footer>
